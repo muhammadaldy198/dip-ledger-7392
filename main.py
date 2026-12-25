@@ -13,7 +13,7 @@ import sys
 import json
 
 LOOKBACK = 48
-MIN_DIP = 0.045
+MIN_DIP = 0.05
 HYSTERESIS = 0.01
 SLOTS = 4
 WEIGHT = 0.25
@@ -25,7 +25,8 @@ BAND = 0.03
 MIN_BARS = 8
 INSURANCE_BAR = 50
 MIN_TRADES = 8
-CLV_MIN = 0.55
+CLV_MIN = 0.6
+CONFIRM_UP = 0.003
 
 
 class Bot:
@@ -85,9 +86,9 @@ class Bot:
         for symbol in chosen:
             px = self.closes[symbol][-1]
             if symbol not in held:
-                high, low = self.ranges[symbol][-1]
+                high, low, open_px = self.ranges[symbol][-1]
                 clv = (px - low) / (high - low) if high > low else 0.5
-                if clv < CLV_MIN:
+                if clv < CLV_MIN or px < open_px * (1.0 + CONFIRM_UP):
                     continue
             if symbol in held and symbol in self.entry_price:
                 entry = self.entry_price[symbol]
@@ -108,7 +109,8 @@ class Bot:
             if symbol in self.closes:
                 self.closes[symbol].append(self.price(symbol, bar["c"]))
                 self.ranges[symbol].append(
-                    (self.price(symbol, bar["h"]), self.price(symbol, bar["l"])))
+                    (self.price(symbol, bar["h"]), self.price(symbol, bar["l"]),
+                     self.price(symbol, bar["o"])))
         account = msg.get("account", {})
         equity = int(account.get("equity_quote_units", "0")) / (10 ** self.quote_scale)
         cash = int(account.get("cash_quote_units", "0")) / (10 ** self.quote_scale)

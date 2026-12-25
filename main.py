@@ -25,6 +25,7 @@ BAND = 0.03
 MIN_BARS = 8
 INSURANCE_BAR = 50
 MIN_TRADES = 8
+CLV_MIN = 0.55
 
 
 class Bot:
@@ -34,6 +35,7 @@ class Bot:
         self.qty_scale = {s["symbol"]: s["qty_scale"] for s in hello["symbols"]}
         self.quote_scale = hello["capital"]["quote_scale"]
         self.closes = {s: [] for s in self.symbols}
+        self.ranges = {s: [] for s in self.symbols}
         self.entry_price = {}
         self.entry_bar = {}
         self.peak_equity = None
@@ -82,6 +84,11 @@ class Bot:
         final = []
         for symbol in chosen:
             px = self.closes[symbol][-1]
+            if symbol not in held:
+                high, low = self.ranges[symbol][-1]
+                clv = (px - low) / (high - low) if high > low else 0.5
+                if clv < CLV_MIN:
+                    continue
             if symbol in held and symbol in self.entry_price:
                 entry = self.entry_price[symbol]
                 age = self.bar - self.entry_bar.get(symbol, self.bar)
@@ -100,6 +107,8 @@ class Bot:
             symbol = bar["symbol"]
             if symbol in self.closes:
                 self.closes[symbol].append(self.price(symbol, bar["c"]))
+                self.ranges[symbol].append(
+                    (self.price(symbol, bar["h"]), self.price(symbol, bar["l"])))
         account = msg.get("account", {})
         equity = int(account.get("equity_quote_units", "0")) / (10 ** self.quote_scale)
         cash = int(account.get("cash_quote_units", "0")) / (10 ** self.quote_scale)

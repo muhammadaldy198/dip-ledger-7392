@@ -23,6 +23,8 @@ MAX_HOLD = 60
 BRAKE_DD = 0.20
 BAND = 0.03
 MIN_BARS = 8
+INSURANCE_BAR = 50
+MIN_TRADES = 8
 
 
 class Bot:
@@ -146,7 +148,7 @@ class Bot:
                         self.entry_price[symbol] = self.closes[symbol][-1]
                         self.entry_bar[symbol] = self.bar
         # trade-count insurance on quiet windows
-        if self.bar >= 50 and self.orders_sent + len(orders) < 8 and not brake:
+        if self.bar >= INSURANCE_BAR and self.orders_sent + len(orders) < MIN_TRADES and not brake:
             symbol = "SOL" if "SOL" in self.symbols else self.symbols[0]
             if symbol in positions and self.insurance_flip:
                 orders.append({
